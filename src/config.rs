@@ -26,10 +26,21 @@ impl Default for Config {
 }
 
 impl Config {
-    pub fn config_path() -> Option<PathBuf> {
+    fn config_dir() -> Option<PathBuf> {
+        if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
+            return Some(PathBuf::from(local_app_data).join("LiveWallpaperWin"));
+        }
         let exe_path = env::current_exe().ok()?;
-        let exe_dir = exe_path.parent()?;
-        Some(exe_dir.join("wallpaper_config.txt"))
+        Some(exe_path.parent()?.to_path_buf())
+    }
+
+    pub fn config_path() -> Option<PathBuf> {
+        Self::config_dir().map(|d| d.join("wallpaper_config.txt"))
+    }
+
+    fn ensure_config_dir() -> Option<()> {
+        let dir = Self::config_dir()?;
+        fs::create_dir_all(&dir).ok()
     }
 
     pub fn load() -> Self {
@@ -66,6 +77,8 @@ impl Config {
         let Some(path) = Self::config_path() else {
             return;
         };
+
+        let _ = Self::ensure_config_dir();
 
         let mut lines = Vec::new();
         if let Some(ref v) = self.video_path {

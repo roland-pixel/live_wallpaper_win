@@ -427,16 +427,17 @@ unsafe extern "system" fn window_proc(
 pub fn run() {
     let mut config = Config::load();
 
-    let (exe_dir, video_path) = if let Some(ref path) = config.video_path {
-        let parent = path
-            .parent()
-            .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| env::current_exe().unwrap().parent().unwrap().to_path_buf());
-        (parent, path.clone())
-    } else if let Some((dir, path)) = find_video_in_exe_dir() {
+    let exe_dir = env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .unwrap_or_default();
+
+    let video_path = if let Some(ref path) = config.video_path {
+        path.clone()
+    } else if let Some((_, path)) = find_video_in_exe_dir() {
         config.video_path = Some(path.clone());
         config.save();
-        (dir, path)
+        path
     } else {
         return;
     };
